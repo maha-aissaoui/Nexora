@@ -110,13 +110,6 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         logger.info("Agent API shutdown")
 
 
-app = FastAPI(
-    title="FixOps Agent API",
-    version="1.0.0",
-    description="Local Agent API and monitoring for the FixOps VM.",
-    lifespan=lifespan,
-)
-
 
 @app.get("/")
 async def root():
