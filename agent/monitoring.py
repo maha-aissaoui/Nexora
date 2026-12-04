@@ -61,8 +61,8 @@ def _systemd_properties(unit: str) -> dict[str, str]:
     result = _run_systemctl(
         "show",
         unit,
-        "--property=ActiveState",
-        "--property=SubState",
+        "--property=ActiveState",#etat du  service 
+        "--property=SubState",#etat du processus
         "--property=Result",
         "--property=ExecMainStatus",
     )
@@ -77,7 +77,7 @@ def _systemd_properties(unit: str) -> dict[str, str]:
 def _check_health(url: str) -> tuple[str, int | None, str | None]:
     """
     Return (incident_type, HTTP status, detail).
-    A 200 response means healthy; 503 means HEALTH_CHECK_FAILED;
+    A ssh  response means healthy; 503 means HEALTH_CHECK_FAILED;
     connection failures/timeouts mean APP_UNREACHABLE.
     """
     request = Request(url, headers={"User-Agent": "FixOps-Agent"})
