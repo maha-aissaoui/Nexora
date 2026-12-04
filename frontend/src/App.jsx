@@ -16,7 +16,9 @@ export default function App() {
         <Route path="incidents" element={<IncidentsPage />} />
         <Route path="incidents/:id" element={<IncidentDetailPage />} />
         <Route path="workflows" element={<WorkflowsPage />} />
+        <Route path="workflows/:id" element={<WorkflowsPage />} />
         <Route path="executions" element={<ExecutionsPage />} />
+        <Route path="executions/:id" element={<ExecutionsPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

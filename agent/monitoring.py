@@ -1,7 +1,6 @@
 """
 Nexora - Agent monitoring (Personne 1)
 
-Place this file at: agent/monitoring.py
 
 This module detects incidents on the Ubuntu VM. It does not execute repairs.
 It calls reporter.send_incident(event), which must be implemented in agent/reporter.py.

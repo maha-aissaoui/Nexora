@@ -1,0 +1,29 @@
+*   [33m7ca6e38[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mintegration/all-features[m[33m)[m merge: integrate workflow automation
+[31m|[m[32m\[m  
+[31m|[m * [33m4ebb0ab[m[33m ([m[1;31morigin/feature/workflow-automation[m[33m)[m feat: add temporary files recovery agent actions
+[31m|[m * [33m4dc58dd[m feat: add RH configuration recovery agent actions
+[31m|[m * [33mc71eaa8[m feat: add RH configuration validation
+[31m|[m * [33mb3e99c7[m fix: align daily report path with NEXORA
+[31m|[m * [33m5ea383c[m fix: initialize FastAPI app
+[31m|[m * [33m10e0d8f[m fix: initialize FastAPI app once with lifespan and routers
+[31m|[m * [33m5744197[m fix: remove Python virtualenv and cache from Git
+[31m|[m *   [33m283674c[m feat: add daily report job actions
+[31m|[m [33m|[m[34m\[m  
+[31m|[m * [34m|[m [33mf6cc064[m Add nexora-agent service
+[31m|[m * [34m|[m [33m625abdd[m Add agent service
+* [34m|[m [34m|[m   [33md1bc945[m merge: integrate frontend monitoring
+[35m|[m[36m\[m [34m\[m [34m\[m  
+[35m|[m * [34m|[m [34m|[m [33m4328db5[m[33m ([m[1;31morigin/feature/frontend-monitorin[m[33m, [m[1;32mfeature/frontend-monitorin[m[33m)[m front monitoring
+[35m|[m [34m|[m [34m|[m[34m/[m  
+[35m|[m [34m|[m[34m/[m[34m|[m   
+* [34m|[m [34m|[m [33m1c6a0a6[m Merge remote-tracking branch 'origin/feature/monitoring-incidents' into integration/all-features
+[1;31m|[m[34m\[m[34m|[m [34m|[m 
+[1;31m|[m * [34m|[m [33m212e1fc[m[33m ([m[1;31morigin/feature/monitoring-incidents[m[33m, [m[1;32mfeature/monitoring-incidents[m[33m)[m backend incident detection
+[1;31m|[m * [34m|[m [33m5f71d12[m Merge pull request #1 from maha-aissaoui/feature/agent-monitoring
+[1;31m|[m[1;31m/[m[1;34m|[m [34m|[m 
+[1;31m|[m * [34m|[m [33m66019c9[m[33m ([m[1;31morigin/feature/agent-monitoring[m[33m)[m feat: implement agent monitoring and incident reporting
+[1;31m|[m * [34m|[m [33m7801efc[m Merge branch 'feature/workflow-automation' of https://github.com/maha-aissaoui/Nexora
+[1;31m|[m[1;31m/[m[34m|[m [34m|[m 
+[1;31m|[m [34m|[m[34m/[m  
+[1;31m|[m * [33mf594a00[m title correction
+[1;31m|[m * [33mfe6b2dc[m Add demo services and systemd units

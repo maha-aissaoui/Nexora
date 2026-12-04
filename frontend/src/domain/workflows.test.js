@@ -1,0 +1,4 @@
+import { describe, expect, it } from 'vitest';
+import { executionMatches, sortExecutions } from './workflows.js';
+const rows=[{id:'a',status:'RUNNING',workflowId:'w',workflowName:'Recovery RH',incidentId:'inc1',targetService:'rh-service',startedAt:new Date('2026-01-01')},{id:'b',status:'FAILED',workflowId:'x',workflowName:'Retry',incidentId:'inc2',targetService:'compta',startedAt:new Date('2026-01-02')}];
+describe('execution domain helpers',()=>{it('filters status, workflow, incident and search',()=>{expect(rows.filter(e=>executionMatches(e,{status:'RUNNING',workflow:'w',incident:'inc1',q:'recovery'}))).toHaveLength(1);});it('sorts timestamps in either direction',()=>{expect(sortExecutions(rows,'startedAt','asc')[0].id).toBe('a');expect(sortExecutions(rows,'startedAt','desc')[0].id).toBe('b');});});

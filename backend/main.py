@@ -33,7 +33,7 @@ CORS_ORIGINS = [
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
 
@@ -69,4 +69,3 @@ def root():
     return {
         "message": "Welcome to Nexora Backend"
     }
-  
