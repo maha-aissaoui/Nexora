@@ -31,6 +31,34 @@ incidents_collection.create_index(
     }
 )
 
+# Personne 2 — Collection Workflows
+workflows_collection = db["workflows"]
+
+workflows_collection.create_index(
+    [("workflow_id", 1), ("version", 1)],
+    unique=True
+)
+
+workflows_collection.create_index(
+    [
+        ("trigger.service", 1),
+        ("trigger.type", 1),
+        ("enabled", 1)
+    ]
+)
+# Personne 2 — Historique des exécutions
+executions_collection = db["executions"]
+
+executions_collection.create_index(
+    "execution_id",
+    unique=True
+)
+
+executions_collection.create_index([
+    ("workflow_id", 1),
+    ("status", 1)
+])
+
 
 def check_database_connection():
     """Vérifier la connexion à MongoDB."""
