@@ -12,7 +12,6 @@ the incident as transmitted. The next monitoring cycle retries delivery.
 
 Environment variables:
     CENTRAL_API_URL       Example: http://192.168.56.1:8000
-    AGENT_API_TOKEN       Bearer token shared with the central Backend
     HOST_ID               Optional; defaults to the machine hostname
     AGENT_OUTBOX_PATH     Optional; defaults to ~/.local/state/nexora-agent/outbox.jsonl
     REPORTER_TIMEOUT      Optional; defaults to 5 seconds
@@ -37,7 +36,6 @@ from urllib.request import Request, urlopen
 logger = logging.getLogger("nexora.reporter")
 
 CENTRAL_API_URL = os.getenv("CENTRAL_API_URL", "http://192.168.56.1:8000").rstrip("/")
-AGENT_API_TOKEN = os.getenv("AGENT_API_TOKEN", "").strip()
 HOST_ID = os.getenv("HOST_ID", socket.gethostname())
 OUTBOX_PATH = Path(
     os.getenv(
@@ -78,15 +76,9 @@ def _complete_event(event: dict[str, Any]) -> dict[str, Any]:
 
 
 def _headers() -> dict[str, str]:
-    if not AGENT_API_TOKEN:
-        raise IncidentDeliveryError(
-            "AGENT_API_TOKEN is missing. Configure it in the Agent environment file."
-        )
     return {
         "Content-Type": "application/json",
         "Accept": "application/json",
-        "Authorization": f"Bearer {AGENT_API_TOKEN}",
-        "X-Agent-Token": AGENT_API_TOKEN,
         "User-Agent": "Nexora-Agent/1.0",
     }
 
