@@ -58,7 +58,7 @@ class IncidentDeliveryError(RuntimeError):
 def _complete_event(event: dict[str, Any]) -> dict[str, Any]:
     """Copy and complete the incident without modifying monitoring's dictionary."""
     completed = dict(event)
-    completed.setdefault("source", "nexora-agent")
+    completed.setdefault("source", "fixops-agent")
     completed.setdefault("host_id", HOST_ID)
     completed.setdefault("observed_at", datetime.now(timezone.utc).isoformat())
 

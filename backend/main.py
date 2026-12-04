@@ -1,5 +1,8 @@
 
+import os
+
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from backend.shared.database import check_database_connection
 from backend.incidents.router import router as incidents_router
@@ -8,6 +11,27 @@ app = FastAPI(
     title="FixOps Backend API",
     description="Central API for incident management",
     version="1.0.0"
+)
+
+# CORS : autorise le frontend React (navigateur) à lire l'API.
+# Par défaut : serveur de développement Vite. Pour un autre hôte/port, définir
+# la variable d'environnement CORS_ORIGINS (liste séparée par des virgules), ex. :
+#   CORS_ORIGINS="http://192.168.56.1:5173,http://localhost:5173"
+# Seule la lecture (GET) est ouverte : l'agent de monitoring n'est pas un
+# navigateur et n'est donc pas concerné par CORS.
+CORS_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+    ).split(",")
+    if origin.strip()
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS,
+    allow_methods=["GET"],
+    allow_headers=["Content-Type"],
 )
 
 
