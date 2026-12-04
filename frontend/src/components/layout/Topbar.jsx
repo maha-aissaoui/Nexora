@@ -70,7 +70,7 @@ export default function Topbar({ onMenu }) {
       <nav className="crumbs" aria-label="Breadcrumb">
         {crumbs.map((c, i) => (
           <span key={c.label} className={i === 0 ? 'crumb crumb-root' : 'crumb'}>
-            {c.to ? <Link to={c.to}>{c.label}</Link> : <span aria-current="page">{c.label}</span>}
+            {c.to ? <Link to={c.to} aria-label={i === 0 ? 'Nexora home' : undefined}>{i === 0 ? <img className="crumb__logo-light" src="/branding/nexora-logo-light.png" alt="Nexora" /> : c.label}</Link> : <span aria-current="page">{c.label}</span>}
             {i < crumbs.length - 1 && <ChevronRight size={14} aria-hidden="true" />}
           </span>
         ))}
