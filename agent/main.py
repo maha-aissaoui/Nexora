@@ -1,30 +1,20 @@
-"""
-FixOps - Agent FastAPI entry point (Personne 1)
-
-Place this file at: agent/main.py
-
-Starts the Agent API and exactly one monitoring loop in the same process.
-Run Uvicorn with ONE worker:
-    uvicorn agent.main:app --host 0.0.0.0 --port 8001 --workers 1
-
-Do not start monitoring.py separately when using this entry point.
-"""
-
 from __future__ import annotations
 
-import asyncio
 import logging
 import os
 import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import AsyncIterator
+from typing import AsyncGenerator
 
 from fastapi import FastAPI
-from fastapi.responses import JSONResponse
 
 from agent.monitoring import Monitoring, POLL_SECONDS
-from agent.reporter import pending_count, send_incident
+from agent.reporter import send_incident
+from agent.jobs import router as jobs_router
+from agent.actions import router as actions_router
+from agent.config_actions import router as config_router
+from agent.temp_actions import router as temp_router
 
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
 LOCK_PATH = Path(
@@ -63,7 +53,7 @@ def _acquire_monitor_lock():
 
 
 @asynccontextmanager
-async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+async def lifespan(_application: FastAPI) -> AsyncGenerator[None, None]:
     global _monitor_thread, _lock_file, _monitoring_started
 
     # Uvicorn's multiple workers would each execute this lifespan.
@@ -105,28 +95,23 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(
-    title="FixOps Agent API",
-    version="1.0.0",
-    description="Local Agent API and monitoring for the FixOps VM.",
+    title="Nexora Agent",
+    version="1.0",
     lifespan=lifespan,
 )
 
+app.include_router(jobs_router)
+app.include_router(actions_router)
+app.include_router(config_router)
+app.include_router(temp_router)
+
 
 @app.get("/agent/health")
-async def agent_health():
-    """Health endpoint used by the Windows Backend/operator to verify the Agent."""
-    thread_alive = bool(_monitor_thread and _monitor_thread.is_alive())
-    is_running = _monitoring_started and thread_alive
-    return JSONResponse(
-        status_code=200 if is_running else 503,
-        content={
-            "status": "ok" if is_running else "starting_or_stopped",
-            "service": "fixops-agent",
-            "monitoring": "running" if is_running else "not_running",
-            "poll_seconds": POLL_SECONDS,
-            "pending_incidents": pending_count(),
-        },
-    )
+def agent_health():
+    return {
+        "agent": "nexora-agent",
+        "status": "running"
+    }
 
 
 @app.get("/")
@@ -148,3 +133,4 @@ if __name__ == "__main__":
         workers=1,
         reload=False,
     )
+
