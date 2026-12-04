@@ -1,0 +1,4 @@
+import { describe, expect, it } from 'vitest';
+import { normalizeExecution } from './executions.js';
+const execution={id:'exec-1',status:'SUCCEEDED',workflow_id:'w1',workflow_name:'Recovery RH',incident_id:'inc-1',target_service:'rh-service',started_at:'2026-12-01T10:00:00',completed_at:'2026-12-01T10:01:00',verification:{status:'VERIFIED'},steps:[{label:'Check',status:'SUCCEEDED',started_at:'2026-12-01T10:00:00',completed_at:'2026-12-01T10:00:10',result:'Healthy'}]};
+describe('normalizeExecution',()=>{it('parses naive timestamps as UTC and preserves verification separately',()=>{const e=normalizeExecution(execution);expect(e.startedAt.toISOString()).toBe('2026-12-01T10:00:00.000Z');expect(e.verification.status).toBe('VERIFIED');expect(e.status).toBe('SUCCEEDED');});it('rejects malformed execution fields',()=>{expect(()=>normalizeExecution({...execution,steps:'bad'})).toThrow();expect(()=>normalizeExecution({...execution,started_at:'invalid'})).toThrow();});});

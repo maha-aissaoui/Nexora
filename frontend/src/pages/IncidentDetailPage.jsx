@@ -78,7 +78,7 @@ function Detail({ id }) {
           </section>
         </div>
         <div className="stack">
-          <SuggestedWorkflows />
+          <SuggestedWorkflows incident={i} />
           <section className="panel" aria-labelledby="tech-title">
             <div className="panel__head"><div><h2 className="panel__title" id="tech-title">Technical details</h2><div className="panel__sub">From the latest observation</div></div></div>
             <div className="panel__body" style={{ paddingTop: 4 }}><DetailsList details={latest?.details} /></div>
@@ -87,7 +87,7 @@ function Detail({ id }) {
             <div className="panel__body" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <Link to={`/incidents?service=${encodeURIComponent(i.service)}`} className="btn btn--sm">Incidents for this service</Link>
               <Link to="/monitoring" className="btn btn--sm">Open Monitoring</Link>
-              <Link to="/executions" className="btn btn--sm">Open Executions</Link>
+              <Link to={`/executions?incident=${encodeURIComponent(i.id)}`} className="btn btn--sm">Executions for this incident</Link>
             </div>
           </section>
         </div>

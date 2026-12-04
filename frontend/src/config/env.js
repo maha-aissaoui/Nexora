@@ -1,5 +1,5 @@
 // Single place where environment variables are read.
-const env = import.meta.env;
+const env = import.meta.env ?? {};
 
 const pollMs = Number(env.VITE_POLL_INTERVAL_MS ?? 15000);
 
