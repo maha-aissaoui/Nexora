@@ -1,0 +1,10 @@
+
+[Unit]
+Description=NEXORA Compta Daily Report
+After=local-fs.target
+
+[Service]
+Type=oneshot
+User=__NEXORA_USER__
+WorkingDirectory=__NEXORA_DIR__
+ExecStart=__NEXORA_DIR__/.venv/bin/python -m demo_apps.compta.daily_report

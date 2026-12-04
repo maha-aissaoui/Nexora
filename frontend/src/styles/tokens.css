@@ -1,0 +1,61 @@
+:root {
+  /* Navy scale (sidebar, primary actions) */
+  --navy-950: #0a1628;
+  --navy-900: #0f2140;
+  --navy-800: #17305a;
+  --navy-700: #234273;
+  --navy-300: #9db2d1;
+  --navy-100: #dbe4f1;
+
+  /* Accent: teal */
+  --accent-700: #0a6b68;
+  --accent-600: #0b7f7b;
+  --accent-500: #13a39d;
+  --accent-50: #e4f4f3;
+
+  /* Neutrals */
+  --bg: #f3f5f9;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --border: #e1e6ee;
+  --border-strong: #c6cfdc;
+  --text: #0f1b2d;
+  --text-2: #43526a;
+  --text-3: #66758c;
+
+  /* Functional status colours: dot, background, readable text */
+  --critical: #c62828;  --critical-bg: #fdecec;  --critical-fg: #9f1d1d;
+  --serious: #c2410c;   --serious-bg: #ffede4;   --serious-fg: #9a3412;
+  --warning: #d98a06;   --warning-bg: #fff4dc;   --warning-fg: #8a5300;
+  --success: #168a45;   --success-bg: #e6f6ec;   --success-fg: #0f6b34;
+  --neutral: #7a889d;   --neutral-bg: #eef1f6;   --neutral-fg: #43526a;
+
+  /* Type */
+  --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 20px;
+
+  /* Space (4px scale) */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px;
+
+  /* Radii and elevation */
+  --r-sm: 4px; --r-md: 6px; --r-lg: 8px;
+  --shadow-1: 0 1px 2px rgba(15, 27, 45, 0.05);
+  --shadow-pop: 0 10px 28px rgba(15, 27, 45, 0.16);
+
+  /* Layout */
+  --sidebar-w: 240px;
+  --sidebar-w-collapsed: 64px;
+  --topbar-h: 56px;
+  --focus: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent-500);
+}
+
+.tone-critical { --tone: var(--critical); --tone-bg: var(--critical-bg); --tone-fg: var(--critical-fg); }
+.tone-serious  { --tone: var(--serious);  --tone-bg: var(--serious-bg);  --tone-fg: var(--serious-fg); }
+.tone-warning  { --tone: var(--warning);  --tone-bg: var(--warning-bg);  --tone-fg: var(--warning-fg); }
+.tone-success  { --tone: var(--success);  --tone-bg: var(--success-bg);  --tone-fg: var(--success-fg); }
+.tone-neutral  { --tone: var(--neutral);  --tone-bg: var(--neutral-bg);  --tone-fg: var(--neutral-fg); }
