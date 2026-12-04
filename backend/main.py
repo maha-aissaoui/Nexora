@@ -11,7 +11,7 @@ from backend.executions.router import router as executions_router
 from backend.suggestions.router import router as suggestions_router
 
 app = FastAPI(
-    title="FixOps Backend API",
+    title="Nexora Backend API",
     description="Central API for incident management",
     version="1.0.0"
 )
@@ -54,7 +54,7 @@ def health_check():
 
     return {
         "status": "ok",
-        "service": "FixOps Backend"
+        "service": "Nexora Backend"
     }
 
 
@@ -67,6 +67,6 @@ app.include_router(incidents_router)
 def root():
 
     return {
-        "message": "Welcome to FixOps Backend"
+        "message": "Welcome to Nexora Backend"
     }
   

@@ -15,7 +15,7 @@ client = MongoClient(
 )
 
 # Sélection de la base de données
-db = client["fixops"]
+db = client["nexora"]
 
 # Sélection de la collection
 incidents_collection = db["incidents"]

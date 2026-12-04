@@ -18,14 +18,14 @@ from agent.temp_actions import router as temp_router
 
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
 LOCK_PATH = Path(
-    os.getenv("AGENT_MONITOR_LOCK", "/tmp/fixops-agent-monitoring.lock")
+    os.getenv("AGENT_MONITOR_LOCK", "/tmp/nexora-agent-monitoring.lock")
 )
 
 logging.basicConfig(
     level=LOG_LEVEL,
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
 )
-logger = logging.getLogger("fixops.agent")
+logger = logging.getLogger("nexora.agent")
 
 _monitor_thread: threading.Thread | None = None
 _lock_file = None
@@ -46,7 +46,7 @@ def _acquire_monitor_lock():
     except BlockingIOError as exc:
         lock_file.close()
         raise RuntimeError(
-            "Another FixOps Agent process already owns the monitoring lock. "
+            "Another Nexora Agent process already owns the monitoring lock. "
             "Stop the duplicate process/service before starting this one."
         ) from exc
     return lock_file
@@ -60,7 +60,7 @@ async def lifespan(_application: FastAPI) -> AsyncGenerator[None, None]:
     workers = int(os.getenv("WEB_CONCURRENCY", "1"))
     if workers > 1:
         raise RuntimeError(
-            "FixOps Agent must run with one Uvicorn worker "
+            "Nexora Agent must run with one Uvicorn worker "
             "(use --workers 1) to avoid duplicate monitoring loops."
         )
 
@@ -72,7 +72,7 @@ async def lifespan(_application: FastAPI) -> AsyncGenerator[None, None]:
     )
     _monitor_thread = threading.Thread(
         target=monitor.run_forever,
-        name="fixops-monitoring",
+        name="nexora-monitoring",
         daemon=True,
     )
     _monitor_thread.start()
@@ -117,7 +117,7 @@ def agent_health():
 @app.get("/")
 async def root():
     return {
-        "service": "FixOps Agent",
+        "service": "Nexora Agent",
         "health": "/agent/health",
         "api_docs": "/docs",
     }

@@ -7,7 +7,7 @@ from datetime import datetime
 # Données reçues par le Backend
 class IncidentCreate(BaseModel):
 
-    source: str = "fixops-agent"
+    source: str = "nexora-agent"
 
     host_id: str
 

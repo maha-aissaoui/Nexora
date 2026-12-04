@@ -17,7 +17,7 @@ createServer((req, res) => {
   const url = new URL(req.url, 'http://stub');
   if (req.method !== 'GET') return send(res, 405, { detail: 'Method Not Allowed' });
 
-  if (url.pathname === '/api/health') return send(res, 200, { status: 'ok', service: 'FixOps Backend' });
+  if (url.pathname === '/api/health') return send(res, 200, { status: 'ok', service: 'Nexora Backend' });
 
   if (url.pathname === '/api/incidents') {
     const q = Object.fromEntries(url.searchParams);

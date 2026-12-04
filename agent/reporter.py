@@ -1,5 +1,5 @@
 """
-FixOps - Incident reporter (Personne 1)
+Nexora - Incident reporter (Personne 1)
 
 Place this file at: agent/reporter.py
 
@@ -14,7 +14,7 @@ Environment variables:
     CENTRAL_API_URL       Example: http://192.168.56.1:8000
     AGENT_API_TOKEN       Bearer token shared with the central Backend
     HOST_ID               Optional; defaults to the machine hostname
-    AGENT_OUTBOX_PATH     Optional; defaults to ~/.local/state/fixops-agent/outbox.jsonl
+    AGENT_OUTBOX_PATH     Optional; defaults to ~/.local/state/nexora-agent/outbox.jsonl
     REPORTER_TIMEOUT      Optional; defaults to 5 seconds
     REPORTER_RETRIES      Optional; defaults to 3 attempts
 """
@@ -34,7 +34,7 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-logger = logging.getLogger("fixops.reporter")
+logger = logging.getLogger("nexora.reporter")
 
 CENTRAL_API_URL = os.getenv("CENTRAL_API_URL", "http://192.168.56.1:8000").rstrip("/")
 AGENT_API_TOKEN = os.getenv("AGENT_API_TOKEN", "").strip()
@@ -42,7 +42,7 @@ HOST_ID = os.getenv("HOST_ID", socket.gethostname())
 OUTBOX_PATH = Path(
     os.getenv(
         "AGENT_OUTBOX_PATH",
-        str(Path.home() / ".local/state/fixops-agent/outbox.jsonl"),
+        str(Path.home() / ".local/state/nexora-agent/outbox.jsonl"),
     )
 ).expanduser()
 REQUEST_TIMEOUT = max(1, float(os.getenv("REPORTER_TIMEOUT", "5")))
@@ -58,7 +58,7 @@ class IncidentDeliveryError(RuntimeError):
 def _complete_event(event: dict[str, Any]) -> dict[str, Any]:
     """Copy and complete the incident without modifying monitoring's dictionary."""
     completed = dict(event)
-    completed.setdefault("source", "fixops-agent")
+    completed.setdefault("source", "nexora-agent")
     completed.setdefault("host_id", HOST_ID)
     completed.setdefault("observed_at", datetime.now(timezone.utc).isoformat())
 
@@ -87,7 +87,7 @@ def _headers() -> dict[str, str]:
         "Accept": "application/json",
         "Authorization": f"Bearer {AGENT_API_TOKEN}",
         "X-Agent-Token": AGENT_API_TOKEN,
-        "User-Agent": "Nexora-FixOps-Agent/1.0",
+        "User-Agent": "Nexora-Agent/1.0",
     }
 
 

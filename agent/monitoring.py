@@ -1,5 +1,5 @@
 """
-FixOps - Agent monitoring (Personne 1)
+Nexora - Agent monitoring (Personne 1)
 
 Place this file at: agent/monitoring.py
 
@@ -20,7 +20,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 from urllib.request import Request
 
-logger = logging.getLogger("fixops.monitoring")
+logger = logging.getLogger("nexora.monitoring")
 
 POLL_SECONDS = int(os.getenv("POLL_SECONDS", "10"))
 HOST_ID = os.getenv("HOST_ID", socket.gethostname())
@@ -80,7 +80,7 @@ def _check_health(url: str) -> tuple[str, int | None, str | None]:
     A ssh  response means healthy; 503 means HEALTH_CHECK_FAILED;
     connection failures/timeouts mean APP_UNREACHABLE.
     """
-    request = Request(url, headers={"User-Agent": "FixOps-Agent"})
+    request = Request(url, headers={"User-Agent": "Nexora-Agent"})
     try:
         with urlopen(request, timeout=HTTP_TIMEOUT_SECONDS) as response:
             status = response.status
@@ -104,7 +104,7 @@ def _incident(service: str, incident_type: str, observed_status: str,
     # Stable logical key: repeated polling cycles describe the same open condition.
     event_key = f"{HOST_ID}:{service}:{incident_type}"
     return {
-        "source": "fixops-agent",
+        "source": "nexora-agent",
         "host_id": HOST_ID,
         "service": service,
         "type": incident_type,
@@ -215,7 +215,7 @@ class Monitoring:
         self.check_daily_report()
 
     def run_forever(self) -> None:
-        logger.info("FixOps monitoring started; interval=%s seconds", self.poll_seconds)
+        logger.info("Nexora monitoring started; interval=%s seconds", self.poll_seconds)
         while True:
             started = time.monotonic()
             self.check_once()
