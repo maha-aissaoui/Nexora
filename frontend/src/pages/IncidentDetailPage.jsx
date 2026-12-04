@@ -87,7 +87,7 @@ function Detail({ id }) {
             <div className="panel__body" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <Link to={`/incidents?service=${encodeURIComponent(i.service)}`} className="btn btn--sm">Incidents for this service</Link>
               <Link to="/monitoring" className="btn btn--sm">Open Monitoring</Link>
-              <Link to={`/executions?incident=${encodeURIComponent(i.id)}`} className="btn btn--sm">Executions for this incident</Link>
+              <Link to={`/executions?incident=${encodeURIComponent(i.incidentId)}`} className="btn btn--sm">Executions for this incident</Link>
             </div>
           </section>
         </div>
