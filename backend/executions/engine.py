@@ -1,4 +1,5 @@
 
+import logging
 from datetime import datetime, timezone
 from uuid import uuid4
 import asyncio
@@ -7,6 +8,7 @@ from fastapi import HTTPException
 from pymongo import ReturnDocument
 
 from backend.shared.database import executions_collection, incidents_collection
+from backend.incidents.service import resolve_incident_for_execution
 from backend.workflows.service import get_workflow
 from backend.agent_client import (
     AgentClientError,
@@ -24,6 +26,8 @@ from backend.agent_client import (
     verify_directory,
 )
 
+logger = logging.getLogger(__name__)
+
 
 # ============================================================
 # CONFIGURATION
@@ -33,6 +37,13 @@ RECOVERY_RH_ID = "WF-RECOVERY-RH"
 DAILY_REPORT_ID = "WF-DAILY-REPORT-RECOVERY"
 CONFIG_RECOVERY_ID = "WF-CONFIG-RECOVERY"
 TEMP_RECOVERY_ID = "WF-TEMP-RECOVERY"
+
+RESOLVABLE_INCIDENTS = {
+    RECOVERY_RH_ID: ("rh-service", "SERVICE_STOPPED"),
+    DAILY_REPORT_ID: ("compta-daily-report.service", "JOB_FAILED"),
+    CONFIG_RECOVERY_ID: ("rh-service", "HEALTH_CHECK_FAILED"),
+    TEMP_RECOVERY_ID: ("compta-daily-report.service", "JOB_FAILED"),
+}
 
 # Parametres autorises pour chaque workflow.
 # Aucune commande arbitraire ne peut etre executee.
@@ -542,6 +553,139 @@ async def execute_action(action, params):
     }
 
 
+def _workflow_resolution_evidence(execution, workflow):
+    workflow_id = execution.get("workflow_id")
+    if not isinstance(workflow_id, str):
+        return None
+
+    incident_target = RESOLVABLE_INCIDENTS.get(workflow_id)
+    if (
+        execution.get("status") != "SUCCEEDED"
+        or not execution.get("incident_id")
+        or workflow.get("workflow_id") != workflow_id
+        or incident_target is None
+    ):
+        return None
+
+    service, incident_type = incident_target
+    if workflow.get("trigger") != {
+        "service": service,
+        "type": incident_type,
+    }:
+        return None
+
+    steps = execution.get("steps")
+    expected_steps = WORKFLOW_STEPS[workflow_id]
+    if not isinstance(steps, list) or len(steps) != len(expected_steps):
+        return None
+
+    for actual, expected in zip(steps, expected_steps):
+        if (
+            not isinstance(actual, dict)
+            or actual.get("action") != expected["action"]
+            or actual.get("params") != expected["params"]
+            or actual.get("status") != "SUCCEEDED"
+            or not isinstance(actual.get("result"), dict)
+        ):
+            return None
+
+    results = {step["action"]: step["result"] for step in steps}
+
+    def service_is_active(action):
+        result = results[action]
+        return (
+            result.get("service") == "rh-service"
+            and result.get("success") is True
+            and result.get("command_success") is True
+            and result.get("state") == "active"
+        )
+
+    def app_is_healthy(action, app):
+        result = results[action]
+        return (
+            result.get("app") == app
+            and result.get("reachable") is True
+            and result.get("http_status") == 200
+            and result.get("healthy") is True
+        )
+
+    def job_is_healthy():
+        result = results["RUN_PREDEFINED_JOB"].get("job_status")
+        return (
+            isinstance(result, dict)
+            and result.get("job") == "daily-report"
+            and job_finished_successfully(result)
+        )
+
+    if workflow_id == RECOVERY_RH_ID:
+        if not service_is_active("RESTART_SERVICE") or not app_is_healthy(
+            "CHECK_HEALTH", "rh"
+        ):
+            return None
+        return {
+            "systemd_state": "active",
+            "http_status": 200,
+            "app": "rh",
+        }
+
+    if workflow_id == CONFIG_RECOVERY_ID:
+        if (
+            results["RESTORE_CONFIG"].get("success") is not True
+            or not service_is_active("RESTART_SERVICE")
+            or not app_is_healthy("CHECK_HEALTH", "rh")
+        ):
+            return None
+        return {
+            "systemd_state": "active",
+            "http_status": 200,
+            "app": "rh",
+            "configuration_restored": True,
+        }
+
+    if workflow_id == DAILY_REPORT_ID:
+        report = results["VERIFY_REPORT"]
+        if not job_is_healthy() or not report_is_valid(report):
+            return None
+        return {
+            "job": "daily-report",
+            "job_result": "success",
+            "report_status": "success",
+        }
+
+    if workflow_id == TEMP_RECOVERY_ID:
+        directory = results["VERIFY_DIRECTORY"]
+        if (
+            results["CLEAN_TEMP"].get("success") is not True
+            or directory.get("clean") is not True
+            or directory.get("remaining_count") != 0
+            or not job_is_healthy()
+        ):
+            return None
+        return {
+            "directory_clean": True,
+            "remaining_count": 0,
+            "job": "daily-report",
+            "job_result": "success",
+        }
+
+    return None
+
+
+def _resolve_incident_after_success(execution, workflow):
+    verification = _workflow_resolution_evidence(execution, workflow)
+    if verification is None:
+        return False
+
+    service, incident_type = RESOLVABLE_INCIDENTS[execution["workflow_id"]]
+    return resolve_incident_for_execution(
+        execution["incident_id"],
+        service,
+        incident_type,
+        execution["execution_id"],
+        verification,
+    )
+
+
 # ============================================================
 # APPROBATION ET LANCEMENT
 # ============================================================
@@ -679,7 +823,19 @@ async def approve_execution(execution_id):
         }
     )
 
-    return get_execution(execution_id)
+    completed_execution = get_execution(execution_id)
+    if (
+        completed_execution.get("status") == "SUCCEEDED"
+        and completed_execution.get("incident_id")
+        and not _resolve_incident_after_success(completed_execution, workflow)
+    ):
+        logger.warning(
+            "Execution %s succeeded but incident %s remained open because "
+            "recovery evidence was incomplete or the incident was no longer open",
+            execution_id,
+            completed_execution["incident_id"],
+        )
+    return completed_execution
 
 
 # ============================================================
