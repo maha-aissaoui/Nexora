@@ -13,6 +13,7 @@ from agent.monitoring import Monitoring, POLL_SECONDS
 from agent.reporter import send_incident
 from agent.jobs import router as jobs_router
 from agent.actions import router as actions_router
+from agent.config_actions import router as config_router
 
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
 LOCK_PATH = Path(
@@ -100,6 +101,7 @@ app = FastAPI(
 
 app.include_router(jobs_router)
 app.include_router(actions_router)
+app.include_router(config_router)
 
 
 @app.get("/agent/health")
