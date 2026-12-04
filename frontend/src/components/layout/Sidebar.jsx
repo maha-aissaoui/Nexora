@@ -29,8 +29,9 @@ export default function Sidebar({ collapsed, onToggle }) {
   return (
     <aside className="sidebar" aria-label="Primary">
       <div className="brand">
-        <span className="brand__mark" aria-hidden="true"><Activity size={16} color="#fff" strokeWidth={2.5} /></span>
-        <span className="label">NEXORA</span>
+        {collapsed
+          ? <img className="brand__app-icon" src="/branding/nexora-app-icon.png" alt="Nexora" />
+          : <img className="brand__logo brand__logo--dark" src="/branding/nexora-logo-dark.png" alt="Nexora" />}
       </div>
       <nav className="nav" aria-label="Main navigation">
         {GROUPS.map((g) => (
