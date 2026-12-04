@@ -16,8 +16,7 @@ JOBS = {
     "daily-report": "compta-daily-report.service"
 }
 
-REPORT_PATH = Path("/tmp/fixops-daily-report.json")
-
+REPORT_PATH = Path("/tmp/nexora-daily-report.json")
 
 def get_job(name: str):
     if name not in JOBS:
