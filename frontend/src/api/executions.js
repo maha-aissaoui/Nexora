@@ -66,3 +66,10 @@ export async function approveExecution(id, { signal } = {}) {
     : await postJson(`/executions/${encodeURIComponent(id)}/approve`, {}, { signal });
   return normalizeExecution(raw, await relatedWorkflow(raw.workflow_id, signal));
 }
+
+export async function rejectExecution(id, { signal } = {}) {
+  const raw = config.useMocks
+    ? await mock.rejectExecution(id)
+    : await postJson(`/executions/${encodeURIComponent(id)}/reject`, {}, { signal });
+  return normalizeExecution(raw, await relatedWorkflow(raw.workflow_id, signal));
+}

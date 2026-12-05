@@ -96,6 +96,111 @@ class IncidentLifecycleTests(unittest.TestCase):
             },
         }
 
+    def _temp_workflow(self):
+        return {
+            "workflow_id": engine.TEMP_RECOVERY_ID,
+            "version": 1,
+            "enabled": True,
+            "mode": "SUGGESTION",
+            "trigger": {
+                "service": "compta-daily-report.service",
+                "type": "TEMP_FILES",
+            },
+            "steps": engine.WORKFLOW_STEPS[engine.TEMP_RECOVERY_ID],
+        }
+
+    def test_manual_temp_execution_is_created_pending_without_incident(self):
+        with patch.object(engine, "get_workflow", return_value=self._temp_workflow()):
+            execution = engine.create_execution(
+                SimpleNamespace(
+                    workflow_id=engine.TEMP_RECOVERY_ID,
+                    incident_id=None,
+                )
+            )
+
+        self.assertEqual(execution["workflow_id"], engine.TEMP_RECOVERY_ID)
+        self.assertIsNone(execution["incident_id"])
+        self.assertEqual(execution["status"], "PENDING_APPROVAL")
+        database.executions_collection.insert_one.assert_called_once()
+
+    def test_manual_execution_without_incident_is_limited_to_temp_workflow(self):
+        workflow = {
+            **self._rh_workflow(),
+            "version": 1,
+            "enabled": True,
+            "mode": "SUGGESTION",
+            "steps": engine.WORKFLOW_STEPS[engine.RECOVERY_RH_ID],
+        }
+
+        with patch.object(engine, "get_workflow", return_value=workflow):
+            with self.assertRaises(HTTPException) as context:
+                engine.create_execution(
+                    SimpleNamespace(
+                        workflow_id=engine.RECOVERY_RH_ID,
+                        incident_id=None,
+                    )
+                )
+
+        self.assertEqual(context.exception.status_code, 400)
+        database.executions_collection.insert_one.assert_not_called()
+
+    def test_rejecting_temp_execution_does_not_run_steps(self):
+        database.executions_collection.find_one_and_update.return_value = {
+            "execution_id": "execution-123",
+            "workflow_id": engine.TEMP_RECOVERY_ID,
+            "status": "REJECTED",
+        }
+
+        with patch.object(engine, "execute_action", new=AsyncMock()) as action:
+            execution = engine.reject_execution("execution-123")
+
+        self.assertEqual(execution["status"], "REJECTED")
+        action.assert_not_awaited()
+
+    def test_approval_runs_all_five_temp_steps_in_order(self):
+        workflow = self._temp_workflow()
+        database.executions_collection.find_one_and_update.return_value = {
+            "execution_id": "execution-123",
+            "workflow_id": engine.TEMP_RECOVERY_ID,
+            "workflow_version": 1,
+            "incident_id": None,
+            "status": "RUNNING",
+        }
+        step_results = [
+            (True, {"step": step["action"]})
+            for step in workflow["steps"]
+        ]
+        get_execution = Mock(
+            return_value={
+                "status": "SUCCEEDED",
+                "incident_id": None,
+            }
+        )
+
+        with patch.object(engine, "get_workflow", return_value=workflow):
+            with patch.object(
+                engine,
+                "execute_action",
+                new=AsyncMock(side_effect=step_results),
+            ) as execute_action:
+                with patch.object(engine, "get_execution", get_execution):
+                    execution = asyncio.run(
+                        engine.approve_execution("execution-123")
+                    )
+
+        self.assertEqual(execution["status"], "SUCCEEDED")
+        self.assertEqual(
+            [call.args[0] for call in execute_action.await_args_list],
+            [
+                "CHECK_DIRECTORY",
+                "REQUEST_APPROVAL",
+                "CLEAN_TEMP",
+                "VERIFY_DIRECTORY",
+                "RUN_PREDEFINED_JOB",
+            ],
+        )
+        self.assertEqual(execute_action.await_count, 5)
+
     def test_daily_report_suggestions_match_both_service_names(self):
         service_names = (
             "compta-daily-report",

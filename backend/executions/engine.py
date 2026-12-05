@@ -349,10 +349,13 @@ def create_execution(data):
 
     validate_workflow(workflow)
 
-    # Les tests manuels sans incident restent possibles.
-    # Si un incident est fourni, il doit exister, etre OPEN,
-    # et correspondre au trigger du workflow selectionne.
-    if data.incident_id is not None:
+    if data.incident_id is None:
+        if data.workflow_id != TEMP_RECOVERY_ID:
+            raise HTTPException(
+                status_code=400,
+                detail="Les executions sans incident sont reservees au workflow de laboratoire",
+            )
+    else:
         validate_incident_for_workflow(
             data.incident_id,
             workflow
