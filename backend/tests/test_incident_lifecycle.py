@@ -19,14 +19,24 @@ with patch.dict(sys.modules, {"backend.shared.database": database}):
     from backend.executions import engine
     from backend.incidents import service
     from backend.incidents import router as incidents_router
+    from backend.incidents.schemas import IncidentCreate
     from backend.suggestions import service as suggestions_service
 
 
 class IncidentLifecycleTests(unittest.TestCase):
     def setUp(self):
-        database.incidents_collection.reset_mock()
-        database.executions_collection.reset_mock()
-        database.workflows_collection.reset_mock()
+        database.incidents_collection.reset_mock(
+            return_value=True,
+            side_effect=True,
+        )
+        database.executions_collection.reset_mock(
+            return_value=True,
+            side_effect=True,
+        )
+        database.workflows_collection.reset_mock(
+            return_value=True,
+            side_effect=True,
+        )
         database.incidents_collection.update_one.return_value = Mock(
             matched_count=1
         )
@@ -141,6 +151,62 @@ class IncidentLifecycleTests(unittest.TestCase):
                         [item["workflow_id"] for item in result["suggestions"]],
                         [engine.DAILY_REPORT_ID],
                     )
+
+    def test_config_recovery_suggestion_requires_confirmed_observation(self):
+        workflow = {
+            "workflow_id": engine.CONFIG_RECOVERY_ID,
+            "version": 1,
+            "name": "Configuration Recovery",
+            "enabled": True,
+            "mode": "SUGGESTION",
+            "trigger": {
+                "service": "rh-service",
+                "type": "HEALTH_CHECK_FAILED",
+            },
+        }
+
+        for config_invalid in (False, True):
+            with self.subTest(config_invalid=config_invalid):
+                incident = self._incident(
+                    id="mongo-id",
+                    incident_id="INC-EDFCB5C1",
+                    service="rh-service",
+                    type="HEALTH_CHECK_FAILED",
+                    observations=[
+                        {
+                            "details": {
+                                "http_status": 503,
+                                **(
+                                    {"config_invalid": True}
+                                    if config_invalid
+                                    else {}
+                                ),
+                            },
+                        },
+                    ],
+                )
+                cursor = Mock()
+                cursor.sort.return_value = [workflow]
+                database.workflows_collection.find.return_value = cursor
+
+                with patch.object(
+                    suggestions_service,
+                    "get_incident_by_id",
+                    return_value=incident,
+                ):
+                    result = suggestions_service.get_incident_suggestions(
+                        "mongo-id"
+                    )
+
+                expected = (
+                    [engine.CONFIG_RECOVERY_ID]
+                    if config_invalid
+                    else []
+                )
+                self.assertEqual(
+                    [item["workflow_id"] for item in result["suggestions"]],
+                    expected,
+                )
 
     def test_daily_report_execution_accepts_both_service_names(self):
         service_names = (
@@ -436,6 +502,65 @@ class IncidentLifecycleTests(unittest.TestCase):
             update["$push"]["observations"]["state"],
             "HEALTHY",
         )
+
+    def test_config_invalid_observation_enriches_existing_incident_history(self):
+        observed_at = datetime(2026, 12, 5, 4, tzinfo=timezone.utc)
+        previous_observation = {
+            "at": datetime(2026, 12, 5, 3, tzinfo=timezone.utc),
+            "state": "http_503",
+            "details": {"http_status": 503},
+        }
+        incident = self._incident(
+            incident_id="INC-EDFCB5C1",
+            host_id="master",
+            service="rh-service",
+            type="HEALTH_CHECK_FAILED",
+            observed_status="http_503",
+            observations=[previous_observation],
+        )
+        updated = {
+            **incident,
+            "observations": [
+                previous_observation,
+                {
+                    "at": observed_at,
+                    "state": "http_503",
+                    "details": {
+                        "http_status": 503,
+                        "config_invalid": True,
+                    },
+                },
+            ],
+        }
+        database.incidents_collection.find_one.side_effect = [
+            incident,
+            updated,
+        ]
+        data = IncidentCreate(
+            host_id="master",
+            service="rh-service",
+            type="HEALTH_CHECK_FAILED",
+            observed_status="http_503",
+            observed_at=observed_at,
+            details={"http_status": 503, "config_invalid": True},
+        )
+
+        result, created = service.create_or_update_incident(data)
+
+        self.assertFalse(created)
+        self.assertEqual(result["incident_id"], "INC-EDFCB5C1")
+        self.assertEqual(len(result["observations"]), 2)
+        self.assertEqual(
+            result["observations"][0]["details"],
+            previous_observation["details"],
+        )
+        self.assertIs(
+            result["observations"][1]["details"]["config_invalid"],
+            True,
+        )
+        update = database.incidents_collection.update_one.call_args.args[1]
+        self.assertIn("$addToSet", update)
+        self.assertNotIn("observations", update["$set"])
 
     def test_failed_or_unhealthy_repair_does_not_resolve_incident(self):
         failed_execution = self._rh_execution(healthy=False)

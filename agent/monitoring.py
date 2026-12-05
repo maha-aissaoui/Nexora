@@ -38,6 +38,7 @@ APPLICATIONS = {
 DAILY_REPORT_UNIT = "compta-daily-report.service"
 HTTP_TIMEOUT_SECONDS = 3
 SYSTEMCTL_TIMEOUT_SECONDS = 3
+RH_CONFIG_INVALID_HEADER = "X-Nexora-RH-Config-Invalid"
 
 
 def _run_systemctl(*args: str) -> subprocess.CompletedProcess[str]:
@@ -73,10 +74,10 @@ def _systemd_properties(unit: str) -> dict[str, str]:
     return properties
 
 
-def _check_health(url: str) -> tuple[str, int | None, str | None]:
+def _check_health(url: str) -> tuple[str, int | None, str | None, bool]:
     """
-    Return (incident_type, HTTP status, detail).
-    A ssh  response means healthy; 503 means HEALTH_CHECK_FAILED;
+    Return (incident_type, HTTP status, detail, config_invalid).
+    A 200 response means healthy; 503 means HEALTH_CHECK_FAILED;
     connection failures/timeouts mean APP_UNREACHABLE.
     """
     request = Request(url, headers={"User-Agent": "Nexora-Agent"})
@@ -85,17 +86,31 @@ def _check_health(url: str) -> tuple[str, int | None, str | None]:
             status = response.status
     except HTTPError as exc:
         status = exc.code
+        config_invalid = (
+            exc.headers is not None
+            and exc.headers.get(RH_CONFIG_INVALID_HEADER) == "true"
+        )
         if status == 503:
-            return "HEALTH_CHECK_FAILED", status, "Health endpoint returned HTTP 503"
-        return "APP_UNREACHABLE", status, f"Unexpected HTTP status: {status}"
+            return (
+                "HEALTH_CHECK_FAILED",
+                status,
+                "Health endpoint returned HTTP 503",
+                config_invalid,
+            )
+        return (
+            "APP_UNREACHABLE",
+            status,
+            f"Unexpected HTTP status: {status}",
+            False,
+        )
     except (URLError, TimeoutError, OSError) as exc:
-        return "APP_UNREACHABLE", None, str(exc)
+        return "APP_UNREACHABLE", None, str(exc), False
 
     if status == 200:
-        return "OK", status, None
+        return "OK", status, None, False
     if status == 503:
-        return "HEALTH_CHECK_FAILED", status, "Health endpoint returned HTTP 503"
-    return "APP_UNREACHABLE", status, f"Unexpected HTTP status: {status}"
+        return "HEALTH_CHECK_FAILED", status, "Health endpoint returned HTTP 503", False
+    return "APP_UNREACHABLE", status, f"Unexpected HTTP status: {status}", False
 
 
 def _incident(service: str, incident_type: str, observed_status: str,
@@ -123,10 +138,18 @@ class Monitoring:
         self.poll_seconds = max(1, poll_seconds)
         # An incident is reported once while its condition remains unchanged.
         self.active_incidents: set[str] = set()
+        self.reported_config_invalid: set[str] = set()
 
     def _report_once(self, event: dict[str, Any]) -> None:
         key = event["event_key"]
-        if key in self.active_incidents:
+        details = event.get("details", {})
+        config_invalid = (
+            isinstance(details, dict)
+            and details.get("config_invalid") is True
+        )
+        if key in self.active_incidents and (
+            not config_invalid or key in self.reported_config_invalid
+        ):
             return
         try:
             self.report_callback(event)
@@ -136,6 +159,8 @@ class Monitoring:
             logger.exception("Could not report incident %s", key)
             return
         self.active_incidents.add(key)
+        if config_invalid:
+            self.reported_config_invalid.add(key)
         logger.warning("Incident reported: %s", key)
 
     def _mark_recovered(self, service: str) -> None:
@@ -143,6 +168,11 @@ class Monitoring:
         prefix = f"{HOST_ID}:{service}:"
         self.active_incidents = {
             key for key in self.active_incidents if not key.startswith(prefix)
+        }
+        self.reported_config_invalid = {
+            key
+            for key in self.reported_config_invalid
+            if not key.startswith(prefix)
         }
 
     def check_application(self, unit: str, url: str) -> None:
@@ -161,11 +191,14 @@ class Monitoring:
             return
 
         try:
-            incident_type, http_status, detail = _check_health(url)
+            incident_type, http_status, detail, config_invalid = _check_health(url)
         except Exception:
             logger.exception("Health check failed unexpectedly for %s", unit)
-            incident_type, http_status, detail = (
-                "APP_UNREACHABLE", None, "Unexpected monitoring error"
+            incident_type, http_status, detail, config_invalid = (
+                "APP_UNREACHABLE",
+                None,
+                "Unexpected monitoring error",
+                False,
             )
 
         if incident_type == "OK":
@@ -173,11 +206,15 @@ class Monitoring:
             logger.info("%s is active and healthy", unit)
             return
 
+        details = {"http_status": http_status, "url": url, "error": detail}
+        if unit == "rh-service" and config_invalid:
+            details["config_invalid"] = True
+
         self._report_once(_incident(
             unit,
             incident_type,
             f"http_{http_status}" if http_status is not None else "unreachable",
-            {"http_status": http_status, "url": url, "error": detail},
+            details,
         ))
 
     def check_daily_report(self) -> None:

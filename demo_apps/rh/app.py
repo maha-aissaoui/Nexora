@@ -7,6 +7,7 @@ from fastapi import FastAPI, HTTPException
 app = FastAPI(title="Nexora RH Service")
 
 FAIL_FILE = Path("/tmp/nexora-rh-unhealthy")
+CONFIG_INVALID_HEADER = "X-Nexora-RH-Config-Invalid"
 
 CONFIG_FILE = (
     Path(__file__).resolve().parent
@@ -21,6 +22,14 @@ EMPLOYEES = [
 ]
 
 
+def configuration_error(detail: str) -> HTTPException:
+    return HTTPException(
+        status_code=503,
+        detail=detail,
+        headers={CONFIG_INVALID_HEADER: "true"},
+    )
+
+
 def load_config():
     try:
         with CONFIG_FILE.open(
@@ -30,10 +39,7 @@ def load_config():
             config = json.load(file)
 
     except (OSError, json.JSONDecodeError):
-        raise HTTPException(
-            status_code=503,
-            detail="RH configuration missing or invalid"
-        )
+        raise configuration_error("RH configuration missing or invalid")
 
     if (
         not isinstance(config, dict)
@@ -42,10 +48,7 @@ def load_config():
         or type(config.get("max_employees")) is not int
         or config["max_employees"] <= 0
     ):
-        raise HTTPException(
-            status_code=503,
-            detail="RH configuration invalid"
-        )
+        raise configuration_error("RH configuration invalid")
 
     return config
 
@@ -61,10 +64,7 @@ def health():
     config = load_config()
 
     if not config["enabled"]:
-        raise HTTPException(
-            status_code=503,
-            detail="RH service disabled by configuration"
-        )
+        raise configuration_error("RH service disabled by configuration")
 
     return {
         "service": "rh",
