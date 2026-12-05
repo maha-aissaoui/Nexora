@@ -17,6 +17,7 @@ JOBS = {
 }
 
 REPORT_PATH = Path("/tmp/nexora-daily-report.json")
+FAILURE_MARKER_PATH = Path("/tmp/nexora-daily-report-fail")
 
 def get_job(name: str):
     if name not in JOBS:
@@ -85,6 +86,17 @@ def job_logs(name: str, _=Depends(authenticate)):
 @router.post("/{name}/run")
 def run_job(name: str, _=Depends(authenticate)):
     unit = get_job(name)
+
+    if name == "daily-report":
+        try:
+            FAILURE_MARKER_PATH.unlink()
+        except FileNotFoundError:
+            pass
+        except OSError as exc:
+            raise HTTPException(
+                500,
+                "Suppression du fichier de simulation impossible"
+            ) from exc
 
     # Ne pas considérer un ancien rapport comme nouveau.
     if REPORT_PATH.exists():

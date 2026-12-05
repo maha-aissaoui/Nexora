@@ -3,6 +3,7 @@ from fastapi import HTTPException
 
 from backend.incidents.service import get_incident_by_id
 from backend.shared.database import workflows_collection
+from backend.shared.service_names import service_name_variants
 
 
 # Les quatre workflows autorises dans NEXORA
@@ -34,11 +35,18 @@ def get_incident_suggestions(incident_id: str):
     service = incident.get("service")
     incident_type = incident.get("type")
 
-    # Chercher les workflows actifs avec un trigger exact
+    service_variants = service_name_variants(service)
+    service_filter = (
+        {"$in": list(service_variants)}
+        if len(service_variants) > 1
+        else service_variants[0]
+    )
+
+    # Le type reste exact ; seul le nom connu du job accepte ses deux formes.
     workflows = workflows_collection.find({
         "enabled": True,
         "mode": "SUGGESTION",
-        "trigger.service": service,
+        "trigger.service": service_filter,
         "trigger.type": incident_type,
         "workflow_id": {"$in": list(ALLOWED_WORKFLOWS)}
     }).sort("version", -1)

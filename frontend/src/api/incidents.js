@@ -44,6 +44,9 @@ export function normalizeIncident(raw) {
     observedStatus: typeof raw.observed_status === 'string' ? raw.observed_status : null,
     createdAt: date(raw.created_at, 'created_at'),
     lastSeenAt: date(raw.last_seen_at, 'last_seen_at'),
+    resolvedAt: raw.resolved_at == null ? null : date(raw.resolved_at, 'resolved_at'),
+    resolutionExecutionId: typeof raw.resolution_execution_id === 'string' ? raw.resolution_execution_id : null,
+    resolutionSource: typeof raw.resolution_source === 'string' ? raw.resolution_source : null,
     observations,
   };
 }

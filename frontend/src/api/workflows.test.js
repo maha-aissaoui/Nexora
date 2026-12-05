@@ -8,6 +8,7 @@ describe('normalizeWorkflow',()=>{
 });
 describe('normalizeSuggestions',()=>{
   it('maps the backend suggestion envelope without inventing history',()=>{const [item]=normalizeSuggestions({service:'rh-service',type:'SERVICE_STOPPED',suggestions:[{workflow_id:'WF-RECOVERY-RH',workflow_version:1,name:'Recovery RH',mode:'SUGGESTION',reason:'Matched trigger',requires_approval:true}]});expect(item.workflow.targetService).toBe('rh-service');expect(item.requiresApproval).toBe(true);expect(item.successRate).toBeNull();});
+  it('maps the Daily Report service and workflow identity from the backend',()=>{const [item]=normalizeSuggestions({service:'compta-daily-report.service',type:'JOB_FAILED',suggestions:[{workflow_id:'WF-DAILY-REPORT-RECOVERY',workflow_version:1,name:'Daily Report Recovery',mode:'SUGGESTION',reason:'Matched trigger',requires_approval:true}]});expect(item.workflow).toMatchObject({id:'WF-DAILY-REPORT-RECOVERY',name:'Daily Report Recovery',targetService:'compta-daily-report.service',triggerType:'JOB_FAILED',executionMode:'approval'});});
   it('accepts an empty suggestion response for a non-open incident',()=>{expect(normalizeSuggestions({incident_id:'INC-1',incident_mongo_id:'abc',suggestions:[]})).toEqual([]);});
   it('rejects suggestions that do not require explicit approval',()=>{expect(()=>normalizeSuggestions({service:'rh-service',type:'SERVICE_STOPPED',suggestions:[{workflow_id:'WF-RECOVERY-RH',workflow_version:1,name:'Recovery RH',mode:'SUGGESTION',requires_approval:false}]})).toThrow();});
 });

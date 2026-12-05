@@ -55,8 +55,10 @@ The backend has no monitoring-state endpoint. Each component's state comes from 
 | `JOB_FAILED` | Failed | Failed | Not applicable |
 | none unresolved | No open incident | Not reported | Not reported |
 
-"No open incident" is deliberately not called "Operational": the agent never reports recovery, so absence of
-an incident does not prove health.
+"No open incident" is deliberately not called "Operational": the dashboard does not continuously probe healthy
+services. When open service incidents exist, `GET /api/incidents` asks the authenticated Agent for a current systemd
+state and HTTP health check; only a positive result resolves the incident. The Agent itself does not report recovery,
+so absence of an incident does not prove current health.
 
 ## Structure
 

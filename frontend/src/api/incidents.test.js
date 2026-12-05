@@ -20,6 +20,18 @@ describe('normalizeIncident', () => {
     ];
     expect(normalizeIncident(doc).observations.map((o) => o.state)).toEqual(['b', 'a']);
   });
+  it('preserves resolution time, source, and execution reference', () => {
+    const incident = normalizeIncident({
+      ...raw(),
+      status: 'RESOLVED',
+      resolved_at: '2026-11-30T12:00:00Z',
+      resolution_source: 'workflow',
+      resolution_execution_id: 'exec-123',
+    });
+    expect(incident.resolvedAt.toISOString()).toBe('2026-11-30T12:00:00.000Z');
+    expect(incident.resolutionSource).toBe('workflow');
+    expect(incident.resolutionExecutionId).toBe('exec-123');
+  });
   it('rejects documents missing required fields instead of inventing data', () => {
     const doc = raw();
     delete doc.service;

@@ -208,7 +208,9 @@ Only predefined actions are allowed. Arbitrary Linux command execution is not su
 
 After an intervention, Nexora checks whether the affected service has recovered.
 
-An incident is marked `RESOLVED` only after successful verification.
+An incident is marked `RESOLVED` only after its matching repair steps and final health checks succeed. The resolution
+records its timestamp and, for workflow-driven recovery, the execution ID. When a service is repaired manually, the
+incidents endpoint confirms both an active systemd state and a successful HTTP health check before resolving it.
 
 Workflow executions and their results are stored in MongoDB.
 
@@ -231,15 +233,14 @@ A scheduled accounting report job is also used to demonstrate job failure and re
 
 ## Predefined Workflows
 
-The project includes five predefined workflows:
+The project includes four predefined workflows:
 
 | Workflow | Purpose |
 |---|---|
 | Recovery RH | Restart the RH service and verify recovery |
-| Diagnostic Compta | Investigate a Compta health-check failure |
 | Retry Compta Job | Retry a failed accounting report job after approval |
-| Restart RH with Approval | Require approval before restarting RH |
-| Investigation Compta | Investigate an inaccessible Compta application |
+| Recovery RH Configuration | Restore the RH configuration and verify recovery |
+| Temporary Files Recovery | Clean temporary files and verify the report job |
 
 The system must prevent competing RH workflows from executing simultaneously.
 

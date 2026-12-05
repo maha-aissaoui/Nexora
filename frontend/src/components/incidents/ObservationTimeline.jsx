@@ -2,7 +2,7 @@ import DetailsList from './DetailsList.jsx';
 import { formatFullDateTime, formatRelative } from '../../lib/time.js';
 
 export default function ObservationTimeline({ observations }) {
-  if (!observations.length) return <p className="note" style={{ padding: 16 }}>The agent attached no observations to this incident.</p>;
+  if (!observations.length) return <p className="note" style={{ padding: 16 }}>No observations or recovery confirmations were recorded for this incident.</p>;
   return (
     <>
       <ol className="timeline" aria-label="Observations, newest first">
@@ -19,7 +19,7 @@ export default function ObservationTimeline({ observations }) {
           </li>
         ))}
       </ol>
-      <p className="note">The agent reports a condition once while it persists, so a single observation is normal.</p>
+      <p className="note">Recovery confirmations are added to the timeline without replacing earlier incident observations.</p>
     </>
   );
 }

@@ -6,6 +6,7 @@ from bson import ObjectId
 from pymongo.errors import DuplicateKeyError
 
 from backend.shared.database import incidents_collection
+from backend.shared.service_names import service_name_variants
 from backend.incidents.schemas import IncidentCreate
 
 
@@ -247,9 +248,15 @@ def resolve_incident_for_execution(
     if not execution_id or not isinstance(verification, dict) or not verification:
         return False
 
+    service_variants = service_name_variants(service)
+    service_filter = (
+        {"$in": list(service_variants)}
+        if len(service_variants) > 1
+        else service_variants[0]
+    )
     incident = incidents_collection.find_one({
         "incident_id": incident_id,
-        "service": service,
+        "service": service_filter,
         "type": incident_type,
         "status": "OPEN",
     })

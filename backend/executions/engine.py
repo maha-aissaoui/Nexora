@@ -8,6 +8,7 @@ from fastapi import HTTPException
 from pymongo import ReturnDocument
 
 from backend.shared.database import executions_collection, incidents_collection
+from backend.shared.service_names import service_names_match
 from backend.incidents.service import resolve_incident_for_execution
 from backend.workflows.service import get_workflow
 from backend.agent_client import (
@@ -313,7 +314,10 @@ def validate_incident_for_workflow(incident_id, workflow):
     trigger = workflow.get("trigger", {})
 
     if (
-        incident.get("service") != trigger.get("service")
+        not service_names_match(
+            incident.get("service"),
+            trigger.get("service"),
+        )
         or incident.get("type") != trigger.get("type")
     ):
         raise HTTPException(
@@ -471,6 +475,20 @@ async def execute_action(action, params):
             params["job"]
         )
 
+        if (
+            not isinstance(launch_response, dict)
+            or launch_response.get("success") is not True
+        ):
+            error = (
+                launch_response.get("error")
+                if isinstance(launch_response, dict)
+                else None
+            )
+            return False, {
+                "launch": launch_response,
+                "error": error or "Daily Report job could not be started",
+            }
+
         # On controle le resultat reel du service oneshot.
         status_response = await get_job_status(
             params["job"]
@@ -484,6 +502,8 @@ async def execute_action(action, params):
             "launch": launch_response,
             "job_status": status_response
         }
+        if not success:
+            response["error"] = "Daily Report job did not finish successfully"
 
         return success, response
 
@@ -493,6 +513,8 @@ async def execute_action(action, params):
         )
 
         success = report_is_valid(response)
+        if not success:
+            response["error"] = "Daily Report output is missing or invalid"
 
         return success, response
 
@@ -568,10 +590,13 @@ def _workflow_resolution_evidence(execution, workflow):
         return None
 
     service, incident_type = incident_target
-    if workflow.get("trigger") != {
-        "service": service,
-        "type": incident_type,
-    }:
+    trigger = workflow.get("trigger")
+    if (
+        not isinstance(trigger, dict)
+        or set(trigger) != {"service", "type"}
+        or not service_names_match(trigger.get("service"), service)
+        or trigger.get("type") != incident_type
+    ):
         return None
 
     steps = execution.get("steps")

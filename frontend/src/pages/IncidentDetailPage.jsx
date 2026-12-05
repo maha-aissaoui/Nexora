@@ -68,6 +68,9 @@ function Detail({ id }) {
               <Row term="Status"><IncidentStatusBadge status={i.status} /></Row>
               <Row term="First detected">{formatFullDateTime(i.createdAt)}<div className="cell-sub">{formatRelative(i.createdAt)}</div></Row>
               <Row term="Last observed">{formatFullDateTime(i.lastSeenAt)}<div className="cell-sub">{formatRelative(i.lastSeenAt)}</div></Row>
+              {i.resolvedAt && <Row term="Resolved at">{formatFullDateTime(i.resolvedAt)}<div className="cell-sub">{formatRelative(i.resolvedAt)}</div></Row>}
+              {i.resolutionSource && <Row term="Resolution source">{i.resolutionSource === 'manual_health_check' ? 'Manual health check' : i.resolutionSource === 'workflow' ? 'Workflow' : i.resolutionSource}</Row>}
+              {i.resolutionExecutionId && <Row term="Resolution execution"><Link to={`/executions/${encodeURIComponent(i.resolutionExecutionId)}`} className="mono">{i.resolutionExecutionId}</Link></Row>}
               <Row term="Observed status"><span className="mono">{i.observedStatus ?? '—'}</span></Row>
               <Row term="Internal ID"><span className="mono">{i.id}</span></Row>
             </dl>
